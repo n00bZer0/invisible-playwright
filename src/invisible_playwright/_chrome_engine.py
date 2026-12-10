@@ -182,7 +182,7 @@ class ChromeStealthBrowser:
             cmd.append(f"--lang={self._locale}")
         if hasattr(os, "geteuid") and os.geteuid() == 0 and "--no-sandbox" not in cmd:
             cmd.append("--no-sandbox")
-        if os.name == "posix":
+        if os.name == "posix" and self._chrome_config.get("webGl:renderer"):
             for gl_flag in ("--enable-webgl", "--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader"):
                 if gl_flag not in cmd:
                     cmd.append(gl_flag)
