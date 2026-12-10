@@ -177,6 +177,8 @@ class ChromeStealthBrowser:
             cmd.append("--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1")
         if self._locale:
             cmd.append(f"--lang={self._locale}")
+        if hasattr(os, "geteuid") and os.geteuid() == 0 and "--no-sandbox" not in cmd:
+            cmd.append("--no-sandbox")
         for a in self._extra_args:
             if a not in cmd:
                 cmd.append(a)
