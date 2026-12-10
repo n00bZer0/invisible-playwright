@@ -17,7 +17,10 @@ def resolve_chrome_executable(binary_path: Optional[str] = None) -> str:
         candidates.append(str(binary_path))
     if os.environ.get("CAMOUWOLF_BIN"):
         candidates.append(os.environ["CAMOUWOLF_BIN"])
+    home_cw = str(Path.home() / ".cache" / "camouwolf" / "browsers" / "official" / "158.0.8127.36-alpha.1-87495584")
     candidates.extend([
+        f"{home_cw}/camouwolf",
+        f"{home_cw}/chrome",
         "/root/.cache/camouwolf/browsers/official/158.0.8127.36-alpha.1-87495584/camouwolf",
         "/root/.cache/camouwolf/browsers/official/158.0.8127.36-alpha.1-87495584/chrome",
         "/usr/bin/google-chrome",
