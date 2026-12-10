@@ -12,6 +12,7 @@ from ._cursor import resolve_cursor_engine
 from invisible_core._fpforge import Profile, generate_profile
 from invisible_core import SessionLocale, persona_cookies, prepare_session_geo, record_session_seed, resolve_session_seed
 from ._engine import assert_wire_version, resolve_executable
+from ._chrome_engine import ChromeStealthBrowser, resolve_chrome_executable
 from invisible_core import configure_proxy as _configure_proxy_shared
 from invisible_core.process import SessionToken, guard_for
 from ._juggler._reaped import final_reap
@@ -104,6 +105,8 @@ class InvisiblePlaywright(_session.CommonLaunch):
         show_cursor: Optional[bool] = None,
         udp_stun_servers: Optional[Sequence[str]] = None,
         preload_newtab: Optional[bool] = None,
+        engine: str = "firefox",
+        chrome_config: Optional[Dict[str, Any]] = None,
     ) -> None:
         """
         Args:
@@ -227,6 +230,8 @@ class InvisiblePlaywright(_session.CommonLaunch):
         self._timezone = timezone
         self._extra_prefs = extra_prefs
         self._binary_path = binary_path
+        self._engine = (engine or "firefox").lower()
+        self._chrome_config = dict(chrome_config or {})
         self._profile_dir: Optional[Path] = Path(profile_dir) if profile_dir else None
         # reCAPTCHA cookie pre-seed - opt-in. Gated server-side: if a
         # persistent profile_dir is in use, respect its existing cookies
@@ -280,6 +285,27 @@ class InvisiblePlaywright(_session.CommonLaunch):
         self._webrtc_egress_ip = _geo.egress_ip
         self._geolocation = _geo.geolocation_override()
         self._udp_exit = _geo.udp_exit
+        if self._engine == "chrome":
+            chrome_bin = resolve_chrome_executable(self._binary_path)
+            pin_w = int((self._pin or {}).get("screen.width", 1920))
+            pin_h = int((self._pin or {}).get("screen.height", 1080))
+            if self._webrtc_egress_ip and "webrtc:ipv4" not in self._chrome_config:
+                self._chrome_config["webrtc:ipv4"] = self._webrtc_egress_ip
+            if self._timezone and "timezone" not in self._chrome_config:
+                self._chrome_config["timezone"] = self._timezone
+            chrome_browser = ChromeStealthBrowser(
+                executable_path=chrome_bin,
+                profile_dir=self._profile_dir,
+                proxy=self._proxy,
+                timezone=self._timezone or "",
+                locale=str(getattr(self._locale, "tag", "") or "en-US"),
+                width=pin_w,
+                height=pin_h,
+                extra_args=self._extra_args,
+                chrome_config=self._chrome_config,
+            )
+            self._browser = chrome_browser  # type: ignore[assignment]
+            return chrome_browser if self._profile_dir is None else chrome_browser.new_context()  # type: ignore[return-value]
         # binary_path= never reaches ensure_binary(), so the engine check lives
         # on the resolved executable rather than inside the fetcher.
         executable = resolve_executable(self._binary_path)
