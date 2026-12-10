@@ -71,6 +71,13 @@ class ChromeStealthContext:
         self._pages: List[ChromeStealthPage] = []
 
     @property
+    def browser(self) -> "ChromeStealthBrowser":
+        return self._browser
+
+    def is_connected(self) -> bool:
+        return self._browser.is_connected()
+
+    @property
     def pages(self) -> List[ChromeStealthPage]:
         if not self._browser.is_connected():
             return []
