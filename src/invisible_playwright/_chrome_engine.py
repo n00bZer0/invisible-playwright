@@ -38,12 +38,28 @@ class ChromeStealthPage:
     def url(self) -> str:
         return self._url
 
+    @property
+    def main_frame(self) -> "ChromeStealthPage":
+        return self
+
+    def on(self, event: str, handler: Any) -> None:
+        pass
+
+    def once(self, event: str, handler: Any) -> None:
+        pass
+
+    def evaluate(self, *_: Any, **__: Any) -> None:
+        return None
+
     def goto(self, url: str, **_: Any) -> None:
         self._url = url
         self._browser._ensure_started(initial_url=url)
 
     def wait_for_timeout(self, ms: float) -> None:
         time.sleep(max(0.0, ms / 1000.0))
+
+    def is_closed(self) -> bool:
+        return not self._browser.is_connected()
 
     def close(self) -> None:
         pass
@@ -52,11 +68,23 @@ class ChromeStealthPage:
 class ChromeStealthContext:
     def __init__(self, browser: "ChromeStealthBrowser") -> None:
         self._browser = browser
-        self.pages: List[ChromeStealthPage] = []
+        self._pages: List[ChromeStealthPage] = []
+
+    @property
+    def pages(self) -> List[ChromeStealthPage]:
+        if not self._browser.is_connected():
+            return []
+        return self._pages
+
+    def on(self, event: str, handler: Any) -> None:
+        pass
+
+    def once(self, event: str, handler: Any) -> None:
+        pass
 
     def new_page(self) -> ChromeStealthPage:
         p = ChromeStealthPage(self._browser)
-        self.pages.append(p)
+        self._pages.append(p)
         return p
 
     def add_init_script(self, *_: Any, **__: Any) -> None:
