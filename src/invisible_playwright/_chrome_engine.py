@@ -191,7 +191,11 @@ class ChromeStealthBrowser:
         ]
         if self._proxy and self._proxy.get("server"):
             cmd.append(f"--proxy-server={self._proxy['server']}")
-            cmd.append("--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1")
+            parsed_p = urlparse(self._proxy["server"])
+            excludes = ["EXCLUDE 127.0.0.1"]
+            if parsed_p.hostname and parsed_p.hostname != "127.0.0.1":
+                excludes.append(f"EXCLUDE {parsed_p.hostname}")
+            cmd.append(f"--host-resolver-rules=MAP * ~NOTFOUND , {' , '.join(excludes)}")
         if self._locale:
             cmd.append(f"--lang={self._locale}")
         if hasattr(os, "geteuid") and os.geteuid() == 0 and "--no-sandbox" not in cmd:
