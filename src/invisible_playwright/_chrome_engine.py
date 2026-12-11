@@ -9,6 +9,7 @@ import tempfile
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+from urllib.parse import urlparse
 
 
 def resolve_chrome_executable(binary_path: Optional[str] = None) -> str:
@@ -147,6 +148,19 @@ class ChromeStealthBrowser:
             env["LANG"] = f"{self._locale.replace('-', '_')}.UTF-8"
         cfg = dict(self._chrome_config)
         cfg.setdefault("userAgentData.brand", "Google Chrome")
+        if self._timezone:
+            cfg.setdefault("timezone", self._timezone)
+        if self._locale:
+            cfg.setdefault("locale:intl", self._locale)
+        if self._proxy and self._proxy.get("server") and self._proxy.get("username"):
+            parsed = urlparse(self._proxy["server"])
+            if parsed.scheme.startswith("socks") and parsed.hostname and parsed.port:
+                creds = dict(cfg.get("proxy:socks5Credentials") or {})
+                creds[f"{parsed.hostname}:{parsed.port}"] = {
+                    "username": str(self._proxy["username"]),
+                    "password": str(self._proxy.get("password") or ""),
+                }
+                cfg["proxy:socks5Credentials"] = creds
         cfg_json = json.dumps(cfg, separators=(",", ":"))
         # Split into 30KB chunks if needed (Camouwolf reads CAMOU_CONFIG_1..N or CAMOU_CONFIG)
         if len(cfg_json) <= 30000:
