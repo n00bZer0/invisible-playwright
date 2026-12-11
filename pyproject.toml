@@ -7,7 +7,7 @@ name = "invisible_playwright"
 version = "0.63.1"
 description = "Playwright wrapper for a patched Firefox with deterministic stealth profile."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.10"
 # ⛔ TWO LICENSES, not one, since src/invisible_playwright/_pw/ is a fork of
 # Playwright's Python client (Apache-2.0). Our own code is under the
 # PolyForm Noncommercial License 1.0.0 with the additional permission for
