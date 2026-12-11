@@ -196,6 +196,7 @@ class ChromeStealthBrowser:
             if parsed_p.hostname and parsed_p.hostname != "127.0.0.1":
                 excludes.append(f"EXCLUDE {parsed_p.hostname}")
             cmd.append(f"--host-resolver-rules=MAP * ~NOTFOUND , {' , '.join(excludes)}")
+            cmd.append("--force-webrtc-ip-handling-policy=disable_non_proxied_udp")
         if self._locale:
             cmd.append(f"--lang={self._locale}")
         if hasattr(os, "geteuid") and os.geteuid() == 0 and "--no-sandbox" not in cmd:

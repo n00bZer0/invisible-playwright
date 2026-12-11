@@ -9,9 +9,11 @@ _CHROME_MILESTONE = 158
 
 _ESSENTIAL_FONTS: Dict[str, List[str]] = {
     "win": [
-        "Arial", "Calibri", "Cambria", "Cambria Math", "Consolas", "Courier New",
-        "Georgia", "Microsoft Sans Serif", "Segoe UI", "Segoe UI Emoji",
-        "Segoe UI Symbol", "Tahoma", "Times New Roman", "Trebuchet MS", "Verdana",
+        "Andale Mono", "Arial", "Arial Black", "Calibri", "Cambria", "Cambria Math",
+        "Comic Sans MS", "Consolas", "Courier New", "Georgia", "Impact",
+        "Noto Color Emoji", "Segoe UI", "Segoe UI Emoji", "Segoe UI Light",
+        "Segoe UI Semibold", "Segoe UI Symbol", "Tahoma", "Times New Roman",
+        "Trebuchet MS", "Verdana", "Webdings",
     ],
     "mac": [
         "Arial", "Courier", "Courier New", "Geneva", "Georgia", "Helvetica",
@@ -167,7 +169,8 @@ def _pack_webgpu(gpu_info: Any, renderer: Optional[str], os_key: str) -> Dict[st
 def _draw_coherent_fp(fpgen_os: str, renderer_re: str) -> Optional[Dict[str, Any]]:
     import fpgen
     best: Optional[Dict[str, Any]] = None
-    for _ in range(12):
+    best_with_wgl: Optional[Dict[str, Any]] = None
+    for _ in range(25):
         fp = fpgen.generate(browser="chrome", os=fpgen_os)
         gpu = fp.get("gpu") or {}
         renderer = gpu.get("renderer") or ""
@@ -179,8 +182,12 @@ def _draw_coherent_fp(fpgen_os: str, renderer_re: str) -> Optional[Dict[str, Any
         w1 = fp.get("webgl") or {}
         w2 = fp.get("webgl2") or {}
         if w1.get("renderer") == renderer and w2.get("renderer") == renderer and _webgl_params(w1):
-            return fp
-    return best
+            best_with_wgl = fp
+            gpu_info = fp.get("gpuInfo") or {}
+            adapter_info = ((gpu_info.get("adapter") or {}).get("default") or {}).get("info") or {}
+            if gpu_info.get("unmaskedRenderer") == renderer and adapter_info.get("vendor"):
+                return fp
+    return best_with_wgl or best
 
 
 def generate_chrome_camou_config(
@@ -286,7 +293,10 @@ def generate_chrome_camou_config(
             cfg["voices"] = voices
 
         all_fonts = fp.get("allFonts")
-        if isinstance(all_fonts, list) and all_fonts:
+        if os_key == "win":
+            # Only claim Windows fonts actually installed in /usr/local/share/fonts/windows
+            cfg["fonts"] = list(_ESSENTIAL_FONTS["win"])
+        elif isinstance(all_fonts, list) and all_fonts:
             seen = {}
             for name in [*all_fonts, *_ESSENTIAL_FONTS[os_key]]:
                 if isinstance(name, str):
